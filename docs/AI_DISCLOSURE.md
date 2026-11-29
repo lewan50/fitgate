@@ -151,6 +151,39 @@ depend on the exact figures:
   repeatedly on a hard page.
 - Judge-facing cost is zero: they clone the repo, add their own free keys, run it locally.
 
+### Proving the free-tier claim
+
+The Gemini API tier is decided by the **Cloud billing account linked to the project**, not by any
+consumer subscription. AI Studio publishes four usage tiers — Free, Tier 1, Tier 2, Tier 3 — and
+Free is what an active project with **no billing account** gets. A consumer Google AI plan does not
+appear in that system and does not change an API key's tier; conversely, linking billing to one
+billing account moves **every** project under it to a paid tier. Two consequences for verification:
+
+- A project cannot quietly be paid while claiming free. Check the **Plan** column at
+  `aistudio.google.com/api-keys`; anything marked "Paid" is out of policy for this runtime.
+- Prepay balances fail closed. When a prepay credit balance reaches $0 the keys stop with HTTP 402
+  rather than silently downgrading, so a paid-funded run cannot masquerade as a free one.
+
+Evidence to capture and attach for the judges:
+
+| Provider | What proves it is free |
+|---|---|
+| Google AI Studio | Screenshot of the API keys page showing the project's Plan = **Free**, and the Projects page showing "Set up billing" (i.e. no billing account linked) |
+| OpenRouter | Config contains only `:free` model ids; account page showing **$0 purchased credits** and no auto-reload |
+| Groq | Console API-keys page on the default no-cost key, with no Dev/Pro plan attached |
+
+Model availability is also tier-dependent and was checked on 2026-11-30: `gemini-2.5-flash`,
+`gemini-2.5-pro`, `gemini-3.1-flash-lite`, `gemini-3.5-flash-lite`, `gemini-3.6-flash`,
+`gemini-3.8-flash` and `gemini-4-hydrogen` list **Free of charge** input and output pricing, while
+`gemini-4-carbon`, `gemini-4-argon`, `gemini-4-neon`, `gemini-omni-1.2-flash` and `genie-4` are
+explicitly unavailable on the free tier. Picking one of the latter would make the run non-compliant
+even if the account is otherwise unbilled.
+
+One trade-off has to be stated rather than buried: the free tier's terms say submitted content **is
+used to improve Google products**. Paying would switch that off, and paying is not permitted here.
+That is the direct reason the inputs are a public listing URL and a synthetic profile with no names,
+contact details or personal documents — see `RESPONSIBLE_AI.md`.
+
 ## 7. Secrets handling
 
 - `.env` holds the three provider keys. `.env` is in `.gitignore`; `.env.example` ships with

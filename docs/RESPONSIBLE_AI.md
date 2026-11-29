@@ -35,6 +35,16 @@ is informed rather than assumed. Anyone uncomfortable sending criteria to a host
 the app with an OpenRouter or Groq key of their own, or point the config at a local Ollama
 model, since the router uses an OpenAI-compatible interface.
 
+**A consequence of the free-only policy that we are stating rather than omitting.** The Gemini
+API's free tier documents that submitted content *is* used to improve Google products, and the
+policy that grants the higher limits and turns training use off is a paid billing plan, which this
+challenge prohibits at runtime. So the compliant configuration is the one where the provider may
+learn from the traffic. That asymmetry is the reason the input surface is deliberately thin: a
+public listing URL plus coarse, synthetic profile bands, with no names, contact details, CVs or
+institutional identifiers anywhere in a request. It is also why a founder who wants contractual
+assurance about their own data should run this against a local open-weight model instead, which the
+OpenAI-compatible router makes a config change rather than a rewrite.
+
 ## 3. GDPR posture
 
 Relevant because the organiser processes participant data under GDPR and rule 4 forbids
