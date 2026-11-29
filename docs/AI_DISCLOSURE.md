@@ -16,12 +16,31 @@ used at runtime, in development, or for the demo.
 
 | # | Provider | Plan | Model(s) | Role in the agent | Calls per run |
 |---|---|---|---|---|---|
-| 1 | OpenRouter | Free models (`:free` suffix), no paid credits | `meta-llama/llama-3.3-70b-instruct:free`, fallback `deepseek/deepseek-chat-v3-0324:free` | Primary: structured field extraction from the opportunity page, with a verbatim quote per field | 1 (+1 possible JSON repair retry) |
+| 1 | OpenRouter | Free models (`:free` suffix), no paid credits | `nvidia/nemotron-3-ultra-550b-a55b:free`, fallback `google/gemma-4-31b-it:free` | Primary: structured field extraction from the opportunity page, with a verbatim quote per field | 1 (+1 possible JSON repair retry) |
 | 2 | Groq | Free tier | `llama-3.3-70b-versatile`, fallback `llama-3.1-8b-instant` | Failover for extraction when OpenRouter is rate-limited. Also available for narration | 0 or 1 |
 | 3 | Google AI Studio (Gemini API) | Free tier | `gemini-2.5-flash` | Rationale, risks and counter-argument generation from the human-confirmed facts table only. Failover for extraction | 1 |
 
-Model identifiers are read from `.env`, not hardcoded, because free-tier model availability
-changes. The names above are the configuration the demo was run with.
+Model identifiers are read from `.env`, never hardcoded, because free-tier availability rotates.
+The OpenRouter row was verified against the live catalogue on **2026-11-30**, when exactly 10
+`:free` models were published and none of the Llama, Qwen or DeepSeek families appeared among
+them. The Groq and Gemini rows are configured from provider documentation and still need
+confirming against the caller's own key. Re-run these three checks the week of the demo and update
+the table, rather than trusting any name in this file:
+
+```bash
+# OpenRouter free tier, no key required
+curl -s https://openrouter.ai/api/v1/models | python -c "import json,sys; print([m['id'] for m in json.load(sys.stdin)['data'] if m['id'].endswith(':free')])"
+
+# Groq, needs your key
+curl -s https://api.groq.com/openai/v1/models -H "Authorization: Bearer $GROQ_API_KEY"
+
+# Gemini, needs your key
+curl -s "https://generativelanguage.googleapis.com/v1beta/models?key=$GEMINI_API_KEY"
+```
+
+If the intended OpenRouter model is gone on demo day, the fix is a one-line change in `.env`. The
+verdict logic does not depend on which model runs, because the citation check happens in code after
+the model returns.
 
 Nothing else performs inference. The verdict, the score, the gates, and the citation check
 are deterministic Python and involve no model at all.
