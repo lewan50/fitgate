@@ -259,6 +259,11 @@ HTTP for OpenRouter and Groq, `google-genai` for Gemini. Order from `config.py`.
 error, move to the next and set `failover: true`. On total exhaustion raise
 `AllProvidersExhausted`; the caller shows a banner, never a silent fallback. One JSON-repair retry
 with the parse error appended, then fail loudly.
+Gemini runs as `gemini-4-hydrogen`, a reasoning model whose thinking tokens are counted as output.
+Pass an explicit thinking budget from config: `GEMINI_EXTRACTION_THINKING_BUDGET` (default 0) for
+the extraction call, because a twelve-field verbatim-quote extraction gains nothing from chain of
+thought, and the default budget for narration, where reasoning is worth it. Record the budget used
+in the run trace so the disclosure's token figures stay honest.
 
 `app/extract.py` builds the extraction prompt from the verbatim text above, calls `complete`,
 validates into `[Field]`, and returns `[Chunk]` alongside.

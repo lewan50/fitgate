@@ -18,14 +18,16 @@ used at runtime, in development, or for the demo.
 |---|---|---|---|---|---|
 | 1 | OpenRouter | Free models (`:free` suffix), no paid credits | `nvidia/nemotron-3-ultra-550b-a55b:free`, fallback `google/gemma-4-31b-it:free` | Primary: structured field extraction from the opportunity page, with a verbatim quote per field | 1 (+1 possible JSON repair retry) |
 | 2 | Groq | Free tier | `llama-3.3-70b-versatile`, fallback `llama-3.1-8b-instant` | Failover for extraction when OpenRouter is rate-limited. Also available for narration | 0 or 1 |
-| 3 | Google AI Studio (Gemini API) | Free tier | `gemini-2.5-flash` | Rationale, risks and counter-argument generation from the human-confirmed facts table only. Failover for extraction | 1 |
+| 3 | Google AI Studio (Gemini API) | Free tier, Standard inference | `gemini-4-hydrogen` | Rationale, risks and counter-argument generation from the human-confirmed facts table only. Failover for extraction | 1 |
 
 Model identifiers are read from `.env`, never hardcoded, because free-tier availability rotates.
 The OpenRouter row was verified against the live catalogue on **2026-11-30**, when exactly 10
 `:free` models were published and none of the Llama, Qwen or DeepSeek families appeared among
-them. The Groq and Gemini rows are configured from provider documentation and still need
-confirming against the caller's own key. Re-run these three checks the week of the demo and update
-the table, rather than trusting any name in this file:
+them. The Gemini row is the model confirmed available in the team's AI Studio project on the same
+date, and its free-tier pricing was read from the official pricing page. The Groq row is still
+configured from provider documentation and needs confirming against the key that will run the demo.
+Re-run these three checks the week of the demo and update the table, rather than trusting any name
+in this file:
 
 ```bash
 # OpenRouter free tier, no key required
@@ -99,6 +101,17 @@ Worst case, with one JSON repair retry and one provider failover: ~20,000 tokens
 4 model calls.
 
 Non-model calls per run: 1 Jina Reader request, 0 or 1 direct fetch.
+
+**A correction the model choice forces on these figures.** `gemini-4-hydrogen` is a reasoning
+model, and per the provider's own pricing note every token it processes is counted, **including
+thinking tokens, which are charged as output**. The ~1,600 output estimate above describes
+non-reasoning prose generation, so if the narration call runs with the model's default thinking
+budget the measured output will land materially higher than the estimate. Two responses are built
+in: the extraction call requests a bounded thinking budget (`GEMINI_EXTRACTION_THINKING_BUDGET=0`),
+because a structured twelve-field extraction gains nothing from chain-of-thought and the quote has
+to be verbatim regardless, while the narration call keeps the default budget where reasoning is
+actually worth paying for. Whichever is used is recorded in `data/runs.jsonl`, so the measured column
+below is the published figure and the estimate is only the prior.
 
 ### Estimate and measured values side by side
 
