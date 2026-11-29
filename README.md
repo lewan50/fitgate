@@ -55,6 +55,32 @@ state machine makes skipping that step illegal, and `tests/test_state.py` contai
 | [`prompts/APPLET_BUILDER_PROMPT.md`](prompts/APPLET_BUILDER_PROMPT.md) | Executable build brief for a coding agent with repo access |
 | [`prompts/GEMINI_BUILD_PROMPTS.md`](prompts/GEMINI_BUILD_PROMPTS.md) | The same plan as M0-M6 paste blocks for a Google AI Studio chat |
 
+## Two build prompts, one source of truth
+
+The repo carries the plan twice on purpose: once as a brief for an agent that can read the repo and
+run commands, once as paste blocks for a chat window that can do neither. Only one of them is the
+spec.
+
+**Edit `prompts/APPLET_BUILDER_PROMPT.md` first. Commit that change on its own. Then regenerate the
+affected milestone block in `prompts/GEMINI_BUILD_PROMPTS.md` from the edited brief — rewrite the
+whole fenced block, never patch a sentence.** The chat file is a rendering. If it disagrees with the
+brief, the brief is right and the chat file is the bug, and a design decision made only in the chat
+file did not happen.
+
+Why this matters more than it sounds: the two files must agree on the frozen schemas, the
+exact-substring anchoring rule, and the single-provider config, because if they drift the two build
+routes produce two different apps and the one you demoed is not the one documented. Run the sync
+guard after any change that touches both:
+
+```bash
+python scripts/check_prompt_sync.py
+```
+
+It compares the extraction and narration prompts line-for-line across the two files and fails if the
+chat file names a config variable that `.env.example` does not declare. The guard lives in `scripts/`
+rather than inside either document, because a checker whose own literals sit in a file it greps ends
+up matching itself.
+
 ## Planned stack
 
 Python 3.11, FastAPI, Jinja2, pydantic v2, httpx, beautifulsoup4, pytest. One process, local

@@ -7,9 +7,30 @@ agent cannot satisfy an acceptance check, it must stop and report rather than in
 
 **Building conversationally instead.** `prompts/GEMINI_BUILD_PROMPTS.md` is the same plan reshaped as
 M0-M6 paste blocks for a Google AI Studio chat, which has no filesystem and returns files as text.
-This brief stays authoritative: when the two disagree, correct the chat file, not the design. Both
-must keep the same schemas, the same exact-substring anchoring rule, and the same single-provider
-config, or the two build routes produce different apps.
+
+**Precedence and editing order (the team follows this, no exceptions):**
+
+1. This brief is the single source of truth for design and schemas. The chat file is a derived
+   rendering, nothing more.
+2. Change a decision here first — a schema field, a gate, a provider, an acceptance command — and
+   commit that edit on its own.
+3. Then **regenerate the affected milestone block(s)** in `GEMINI_BUILD_PROMPTS.md` from the edited
+   brief. Do not hand-patch a sentence in the chat file; rewrite the whole fenced block for that
+   milestone so the two cannot half-agree.
+4. Never treat the chat file as authoritative. If it disagrees with the brief, the brief is right and
+   the chat file is the bug.
+5. After a design change lands in both files, run the sync guard and get a green result before
+   pushing:
+   ```bash
+   python scripts/check_prompt_sync.py
+   ```
+   It compares the extraction and narration prompts line-for-line across both files and fails if the
+   chat file references any config name that `.env.example` does not declare. The guard lives in
+   `scripts/` rather than inside either document, because a checker whose own literals sit in a file
+   it greps will match itself and report a false pass. It did exactly that when first written.
+
+Both files must carry the same schemas, the same exact-substring anchoring rule, and the same
+single-provider config, or the two build routes produce different apps.
 
 ---
 

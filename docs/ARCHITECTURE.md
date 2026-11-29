@@ -107,6 +107,7 @@ fitgate/
   profile.yaml    from profile.example.yaml
   docs/           design spec, disclosure, diagrams, submission copy
   prompts/        build brief for a repo agent, and the M0-M6 chat prompts for AI Studio
+  scripts/        check_prompt_sync.py, the guard that keeps those two in agreement
 ```
 
 Stack: Python 3.11, FastAPI, Jinja2, pydantic, httpx, beautifulsoup4, pytest. One process,
