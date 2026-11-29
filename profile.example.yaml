@@ -1,0 +1,21 @@
+# FitGate founder profile (synthetic example).
+# Copy to profile.yaml and edit. Screening is relative to this file, so a verdict
+# only makes sense together with the profile version stored in the shortlist record.
+# Keep this free of names, emails and contact details.
+
+identity:
+  age_band: "18-24"          # one of: under-18, 18-24, 25-34, 35+
+  education_status: enrolled # one of: enrolled, not_enrolled, deferring
+  country_of_residence: PH   # ISO 3166-1 alpha-2
+  team_size: 3               # 1 for solo
+
+capacity:
+  hours_per_week: 12
+  stack: [python, javascript, unity]
+  domains: [games, edtech, climate]   # closed vocabulary, see app/taxonomy.py
+
+preferences:
+  accepts_online_only: true
+  travel_budget_eur: 0
+  wants_prize_money: true
+  lead_time_days: 7          # deadline closer than this triggers a warning

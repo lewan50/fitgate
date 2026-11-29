@@ -1,0 +1,150 @@
+# AI Disclosure Statement
+
+Challenge requirement: every model, provider and tool used, its role in the agent, the plan
+used (free tier or open-weight), and an estimate of tokens or calls per run.
+
+Estimates below are derived from the prompt sizes in the design spec, and are marked `estimate`.
+`data/runs.jsonl` records the actual figures per run; section 5 shows both side by side so the
+estimate and the measurement are never confused.
+
+---
+
+## 1. Runtime models (the agent's own inference)
+
+All three are free-to-access. No paid credits, no paid API plan, no premium subscription is
+used at runtime, in development, or for the demo.
+
+| # | Provider | Plan | Model(s) | Role in the agent | Calls per run |
+|---|---|---|---|---|---|
+| 1 | OpenRouter | Free models (`:free` suffix), no paid credits | `meta-llama/llama-3.3-70b-instruct:free`, fallback `deepseek/deepseek-chat-v3-0324:free` | Primary: structured field extraction from the opportunity page, with a verbatim quote per field | 1 (+1 possible JSON repair retry) |
+| 2 | Groq | Free tier | `llama-3.3-70b-versatile`, fallback `llama-3.1-8b-instant` | Failover for extraction when OpenRouter is rate-limited. Also available for narration | 0 or 1 |
+| 3 | Google AI Studio (Gemini API) | Free tier | `gemini-2.5-flash` | Rationale, risks and counter-argument generation from the human-confirmed facts table only. Failover for extraction | 1 |
+
+Model identifiers are read from `.env`, not hardcoded, because free-tier model availability
+changes. The names above are the configuration the demo was run with.
+
+Nothing else performs inference. The verdict, the score, the gates, and the citation check
+are deterministic Python and involve no model at all.
+
+## 2. Non-LLM external services
+
+| Service | Plan | Role | Calls per run |
+|---|---|---|---|
+| Jina Reader (`r.jina.ai`) | Free, keyless path | Renders the opportunity page to markdown so client-side pages can be read | 1 |
+| Direct `httpx` fetch | n/a | Fallback when Jina fails. Reaches only the founder-supplied URL | 0 or 1 |
+
+No tracking, no analytics, no third-party data broker.
+
+## 3. Frameworks, libraries and open-source components (declared per rule 4)
+
+- Python 3.11+, FastAPI, Jinja2 — web app and review UI
+- `pydantic` — schema enforcement on model output
+- `httpx`, `beautifulsoup4`, `certifi` — fallback fetching
+- `python-dotenv` — local key loading from `.env`
+- `pytest` — offline tests with a fake provider
+- `google-genai` — Gemini client
+- OpenAI-compatible HTTP calls for OpenRouter and Groq (no SDK dependency)
+- Mermaid (diagram rendering in docs) and Excalidraw (submission diagram)
+
+No pre-existing project template, starter kit, or boilerplate repository was used as the
+codebase. Everything in `app/` was written for this challenge.
+
+## 4. AI-assisted building (declared as required)
+
+AI tools helped build the project. They are **not** part of the agent's runtime.
+
+| Tool | Role in building | Plan |
+|---|---|---|
+| Qoder (agentic coding assistant) | Architecture options and selection, this design specification, all submission documents in `docs/`, the build brief in `prompts/`, repository setup | Existing team access. Not an agent runtime dependency |
+| OpenCode (agentic coding assistant, run from VS Code against the project folder) | Implements `app/`, `templates/` and `tests/` by executing `prompts/APPLET_BUILDER_PROMPT.md` milestone by milestone | Free open-weight model endpoint; **record the exact model id used before submission** |
+| No image, video or code-generation service beyond the two above | — | — |
+
+None of these run inside FitGate. Removing all of them changes nothing about what the agent does
+at runtime: the same three providers, the same prompts, the same deterministic checks. The
+architecture, the anchoring rule and the gate design were decided by the team, and the assistants
+wrote and reviewed them.
+
+## 5. Estimated tokens and calls per run
+
+Per single opportunity screened, happy path (two model calls):
+
+| Stage | Input tokens | Output tokens |
+|---|---|---|
+| Extraction (call 1) | ~7,600 (page chunks ~6,000, profile criteria ~400, instructions and schema ~1,200) | ~1,100 |
+| Narration (call 2) | ~1,300 (confirmed facts and gate results only) | ~500 |
+| **Total** | **~8,900** | **~1,600** |
+
+**~10,500 tokens per opportunity.**
+
+Worst case, with one JSON repair retry and one provider failover: ~20,000 tokens across
+4 model calls.
+
+Non-model calls per run: 1 Jina Reader request, 0 or 1 direct fetch.
+
+### Estimate and measured values side by side
+
+| Quantity | Design estimate | Measured (appended from `data/runs.jsonl`) |
+|---|---|---|
+| Model calls per opportunity, happy path | 2 | |
+| Model calls, worst case (repair retry + failover) | 4 | |
+| Input tokens per run | ~8,900 | |
+| Output tokens per run | ~1,600 | |
+| Total tokens per run | **~10,500** | |
+| Non-model HTTP requests per run | 1 Jina Reader, 0-1 direct fetch | |
+| Wall-clock per run, including model latency | ~25-45 s | |
+| Providers actually exhausted during demo recording | 0 expected | |
+
+Generate the measured column after the demo runs are recorded, and paste the output verbatim:
+
+```bash
+python - <<'PY'
+import json, pathlib
+rows = [json.loads(l) for l in pathlib.Path("data/runs.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+for r in rows:
+    print(f"{r['run_id'][:8]}  {r['provider_used']:<12} {r['model_id']:<38} "
+          f"in={r['input_tokens']:<6} out={r['output_tokens']:<6} "
+          f"{r['latency_ms']/1000:.1f}s  failover={'yes' if r['failover'] else 'no'}")
+if rows:
+    mean_in = sum(r['input_tokens'] for r in rows) / len(rows)
+    mean_out = sum(r['output_tokens'] for r in rows) / len(rows)
+    print(f"\n{len(rows)} runs, mean total tokens: {mean_in + mean_out:.0f}")
+PY
+```
+
+The estimate stands as the published figure if a measured row is missing. Nothing in this document
+claims a measurement that was not logged.
+
+## 6. Frugality and quota headroom
+
+| Provider | Binding free-tier limit | Runs per day implied |
+|---|---|---|
+| OpenRouter free models | Requests/day cap applies to `:free` models without purchased credits | ~25 runs/day at 2 calls per run |
+| Groq | Requests/minute and tokens/minute per model | comfortably above demo needs |
+| Gemini free tier | Requests/day per model | comfortably above demo needs |
+
+Free-tier limits are published by each provider and move without notice, so this table records the
+binding constraint type rather than a number that will drift. The design consequences below do not
+depend on the exact figures:
+
+- Two calls per run is deliberate. A third "devil's advocate" call was cut because it added
+  cost and latency without adding a checkable guarantee.
+- The router tries providers in order and stops. There is no loop that would re-call a model
+  repeatedly on a hard page.
+- Judge-facing cost is zero: they clone the repo, add their own free keys, run it locally.
+
+## 7. Secrets handling
+
+- `.env` holds the three provider keys. `.env` is in `.gitignore`; `.env.example` ships with
+  empty values and comments only.
+- No key, token or credential appears in the repository, the demo video, the architecture
+  diagram, the shortlist files, or the run traces.
+- Provider keys are sent only to that provider's own API endpoint, from the local backend.
+  The browser never receives a key, and no key is placed in client-side JavaScript.
+- Before publishing, run a secret scan over the whole history and the recorded video frames.
+
+## 8. Data governance summary
+
+Input is a public listing URL and a locally stored profile with no personal documents.
+Output is a local JSONL record. Nothing is uploaded anywhere except the fetch request to the
+page being screened and the inference request to the selected provider. Synthetic data is
+used in the repository, tests, and fixtures. See `RESPONSIBLE_AI.md`.

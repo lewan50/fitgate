@@ -1,0 +1,25 @@
+# secrets - never commit a provider key
+.env
+.env.local
+*.env.bak
+
+# runtime data, may contain the user's own listing history
+data/
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# editors and OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
