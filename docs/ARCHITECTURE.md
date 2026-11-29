@@ -15,7 +15,7 @@ or paste the blocks into https://mermaid.live and export SVG/PNG.
 flowchart TD
     A[Opportunity URL] --> B["fetch.py<br/>Jina Reader<br/>fallback httpx<br/>fallback manual paste"]
     B --> C["chunk.py<br/>numbered text chunks"]
-    C --> D["extract.py<br/>LLM call 1<br/>OpenRouter, Groq, Gemini<br/>12 fields, quote + chunk_id each"]
+    C --> D["extract.py<br/>LLM call 1<br/>Gemini AI Studio free tier<br/>12 fields, quote + chunk_id each"]
     D --> E["anchor.py<br/>exact-substring check<br/>verified / unverified / not_found"]
     E --> F{"AWAITING_HUMAN<br/>review UI<br/>confirm, mark wrong, edit, supply"}
     F -->|every flagged field decided| G["rules.py<br/>6 hard gates<br/>4 weighted dimensions<br/>deterministic, no LLM"]
@@ -66,19 +66,25 @@ sequenceDiagram
 The two points worth narrating in the video: the `A-->>W` line, and the last `W->>R` line that
 says *confirmed fields only*.
 
-## 3. Provider routing and failover
+## 3. Provider routing and model fallback
+
+One free provider. The resilience that remains is **per-model**, because Google issues rate limits
+per model rather than per account, so the fallback keeps working after the primary's daily cap is
+spent. A project-level stop exhausts both, which is the risk this simplification accepts in exchange
+for one key and one quota to reproduce.
 
 ```mermaid
 flowchart LR
-    C[config.py<br/>router order + model ids from .env] --> O{OpenRouter<br/>:free models}
-    O -->|ok| OK[extraction result]
-    O -->|429 or quota| G2{Groq<br/>free tier}
-    G2 -->|ok| OK
-    G2 -->|429 or quota| GM{Gemini<br/>AI Studio free}
-    GM -->|ok| OK
-    GM -->|all exhausted| STOP[stop with explicit banner<br/>manual entry offered<br/>no silent paid fallback]
-    OK --> T[(runs.jsonl<br/>provider, model, latency,<br/>tokens, failover flag)]
+    C[config.py<br/>provider list + model ids from .env] --> H{gemini-4-hydrogen<br/>AI Studio free tier}
+    H -->|ok| OK[extraction or narration result]
+    H -->|429 or per-model quota| F{gemini-3.5-flash-lite<br/>same provider}
+    F -->|ok| OK
+    F -->|both spent| STOP[stop with explicit banner<br/>manual fact entry offered<br/>no silent paid fallback]
+    OK --> T[(runs.jsonl<br/>provider, model, thinking budget,<br/>latency, tokens, failover flag)]
 ```
+
+The provider list stays in config rather than in code, so a second free provider could be reinstated
+by editing `.env` alone.
 
 ## 4. Runtime and dependency layout
 
@@ -122,8 +128,8 @@ Judges skim the image before they read anything. Build it as one landscape frame
    labelled `sees confirmed facts only, not the page`, then the JSONL store.
 
 Under the diagram, one line of legend: blue is a model call, green is deterministic code,
-amber is a human decision. Add a small footnote box: `3 free-tier providers, ~10.5k tokens per
-run, no paid API`.
+amber is a human decision. Add a small footnote box: `1 free-tier provider, no billing account,
+~10.5k tokens per run, no paid API`.
 
 Avoid the templated look: one accent colour plus one amber, a serif for the title, hand-drawn
 arrows, no drop shadows or rounded cards.

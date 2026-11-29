@@ -54,7 +54,7 @@ survives even a total video failure.
   plan to time-lapse or jump-cut that stretch rather than sit through it, and keep the provider and
   model name visible while you do.
 - Caption the video; judges watch it on a phone with sound off, and it costs nothing.
-- End card: repo URL, one line listing the three providers and the words `no paid API plans`.
+- End card: repo URL, one line naming the single provider (`Google AI Studio, free tier`) and the words `no paid API plans, no billing account`.
 - Keep the total under 3:00 including the end card. Devpost is literal about caps.
 
 ## What to say if a judge asks during the live demo
@@ -66,3 +66,5 @@ survives even a total video failure.
 | "Can the checkpoint be skipped?" | "No. That transition is illegal in the state machine and there's a test named for it." |
 | "What's the failure rate?" | Show the `marked_wrong` counts from `runs.jsonl` rather than a claimed percentage. |
 | "Why not auto-apply?" | "The moment it acts on the world, a wrong extraction becomes a real cost instead of an annoying error." |
+| "Why only one provider?" | "One free key and one quota is what a judge can reproduce. The cost is no cross-provider failover, so the fallback is per-model and the manual entry path exists." |
+| "Is your AI Studio account paid?" | Show the Projects page: the offered action is Set up billing, which proves no billing account is linked. |

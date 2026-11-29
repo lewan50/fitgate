@@ -29,7 +29,7 @@ the decision to a human.
 | Automate one identified founder task | Fact extraction and eligibility screening of a single opportunity listing |
 | At least one human checkpoint | `AWAITING_HUMAN` is a required state. The rules engine cannot run before the human confirms the evidence, and nothing is written to the shortlist until they finalise |
 | Show reasoning and sources | Every field carries the verbatim quote and chunk id it came from; quote anchoring is enforced in code, not asked for in a prompt |
-| Equal Access AI Policy | Three free-access providers only, no paid tier, keys never shipped, per-run token budget documented |
+| Equal Access AI Policy | One free-access provider on its unbilled free tier, no paid plan or credits, keys never shipped, per-run token budget documented |
 
 ## 3. Scope
 
@@ -92,7 +92,7 @@ reproducible: same confirmed facts, same verdict explanation.
 |---|---|---|
 | `app/fetch.py` | Page to markdown. Jina Reader primary, `httpx` + `beautifulsoup4` fallback, 30s timeout, raw cache in `data/raw/{sha1}.md` | nothing |
 | `app/chunk.py` | Markdown to numbered chunks, target 700-900 tokens, keeps heading | nothing |
-| `app/llm.py` | Provider router: OpenAI-compatible client for OpenRouter and Groq, google-genai client for Gemini. Failover order from config, retries, latency and token accounting | `config.py` |
+| `app/llm.py` | Provider router, currently one provider: `google-genai` client, model order and thinking budget from config, retry, latency and token accounting | `config.py` |
 | `app/extract.py` | Call 1: chunks + profile criteria to the field JSON | `llm.py`, `schemas.py` |
 | `app/anchor.py` | Quote verification and field status | `schemas.py` |
 | `app/profile.py` | Load and validate `profile.yaml` | `pydantic` |
@@ -213,23 +213,27 @@ three unconfirmed fields visibly cannot present itself as a clean STRONG_FIT.
 
 ## 8. Providers and config
 
-Router order in `config.py`, model ids read from `.env` and never hardcoded:
+One provider, model order in `config.py`, ids read from `.env` and never hardcoded:
 
 ```
-1. openrouter  (primary extraction)   OPENROUTER_API_KEY, model:free
-2. groq        (failover extraction)   GROQ_API_KEY
-3. gemini      (narration, failover)   GEMINI_API_KEY
+gemini   (all inference)   GEMINI_API_KEY
+  1. gemini-4-hydrogen        primary, reasoning model
+  2. gemini-3.5-flash-lite    fallback, separate per-model rate limit
 ```
 
 Rules:
-- A 429 or quota response moves to the next provider for that call. It is logged, never hidden.
-- `data/runs.jsonl` records provider used, model id, latency, token counts, and whether failover happened. This file is the evidence behind the AI Disclosure Statement.
-- If every provider fails, the run stops with an explicit message. No silent fallback to a paid model, and no fake result.
+- A 429 or per-model quota response retries once on the fallback model and sets `failover: true`. It is logged, never hidden.
+- `data/runs.jsonl` records provider used, model id, thinking budget, latency, token counts, and whether failover happened. This file is the evidence behind the AI Disclosure Statement.
+- If both models are spent, the run stops with an explicit message. No silent fallback to a paid model, and no fake result.
 - If the day's free quota is exhausted, the UI offers manual fact entry so the reviewer workflow can still be demonstrated. The screen is labelled `manual input, no model called`.
+- The router stays generic over a provider list, so a second free provider could be reinstated by editing `.env` alone.
 
-Hugging Face Inference is intentionally not in the router: the unauthenticated free
-endpoint is rate-limited and does not guarantee a specific model, which makes runs
-irreproducible. It may be added as a declared optional fourth provider, not as a dependency.
+Rejected providers, with reasons that belong in the submission rather than in a footnote:
+- **OpenRouter and Groq** were the original failover pair and were dropped so a judge reproduces the
+  app with one free key and one quota. The cost is losing cross-provider resilience, recorded in
+  `RESPONSIBLE_AI.md`.
+- **Hugging Face Inference** was never adopted: the unauthenticated free endpoint is rate-limited and
+  does not guarantee a specific model, which makes runs irreproducible.
 
 ## 9. Error handling
 
@@ -239,7 +243,7 @@ irreproducible. It may be added as a declared optional fourth provider, not as a
 | Model returns invalid JSON | One repair retry with the parse error appended. Second failure stops the run and reports which provider and model |
 | Quote does not anchor | Field marked `unverified`, withheld from scoring, listed at the top of the review UI |
 | Model omits a field | `not_found`, not defaulted |
-| All providers rate limited | Clear banner, remaining quota wait time if the header gives it, manual entry path |
+| Both models rate limited | Clear banner, remaining quota wait time if the header gives it, manual entry path |
 | Profile file missing | Refuses to run rather than screening against an empty profile |
 
 Nothing in the error paths substitutes a guess for a missing fact.

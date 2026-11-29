@@ -11,38 +11,40 @@ estimate and the measurement are never confused.
 
 ## 1. Runtime models (the agent's own inference)
 
-All three are free-to-access. No paid credits, no paid API plan, no premium subscription is
-used at runtime, in development, or for the demo.
+One provider, on the free tier. No paid credits, no paid API plan, no premium subscription is used
+at runtime, in development, or for the demo.
 
 | # | Provider | Plan | Model(s) | Role in the agent | Calls per run |
 |---|---|---|---|---|---|
-| 1 | OpenRouter | Free models (`:free` suffix), no paid credits | `nvidia/nemotron-3-ultra-550b-a55b:free`, fallback `google/gemma-4-31b-it:free` | Primary: structured field extraction from the opportunity page, with a verbatim quote per field | 1 (+1 possible JSON repair retry) |
-| 2 | Groq | Free tier | `llama-3.3-70b-versatile`, fallback `llama-3.1-8b-instant` | Failover for extraction when OpenRouter is rate-limited. Also available for narration | 0 or 1 |
-| 3 | Google AI Studio (Gemini API) | Free tier, Standard inference | `gemini-4-hydrogen` | Rationale, risks and counter-argument generation from the human-confirmed facts table only. Failover for extraction | 1 |
+| 1 | Google AI Studio (Gemini API) | Free tier, Standard inference, no billing account linked | `gemini-4-hydrogen` primary, `gemini-3.5-flash-lite` fallback | Both model calls: structured field extraction from the opportunity page with a verbatim quote per field, then rationale generation from the human-confirmed facts table only | 2 (extraction + narration) |
 
-Model identifiers are read from `.env`, never hardcoded, because free-tier availability rotates.
-The OpenRouter row was verified against the live catalogue on **2026-11-30**, when exactly 10
-`:free` models were published and none of the Llama, Qwen or DeepSeek families appeared among
-them. The Gemini row is the model confirmed available in the team's AI Studio project on the same
-date, and its free-tier pricing was read from the official pricing page. The Groq row is still
-configured from provider documentation and needs confirming against the key that will run the demo.
-Re-run these three checks the week of the demo and update the table, rather than trusting any name
-in this file:
+OpenRouter, Groq and Hugging Face are **not used**. OpenRouter and Groq were part of an earlier
+three-provider design and were dropped in favour of a single free provider: one key, one quota to
+track, and one thing for a judge to reproduce. Hugging Face Inference was never adopted because its
+unauthenticated free endpoint is rate-limited and does not guarantee a specific model.
+
+Model identifiers are read from `.env`, never hardcoded, because free-tier availability rotates. The
+models above were confirmed on **2026-11-30**: the free-tier model list was read from the official
+pricing page, and `gemini-4-hydrogen` is the model available in the team's AI Studio project. Re-run
+these two checks the week of the demo and update this table rather than trusting any name in it:
 
 ```bash
-# OpenRouter free tier, no key required
-curl -s https://openrouter.ai/api/v1/models | python -c "import json,sys; print([m['id'] for m in json.load(sys.stdin)['data'] if m['id'].endswith(':free')])"
-
-# Groq, needs your key
-curl -s https://api.groq.com/openai/v1/models -H "Authorization: Bearer $GROQ_API_KEY"
-
-# Gemini, needs your key
+# Models your key can actually call
 curl -s "https://generativelanguage.googleapis.com/v1beta/models?key=$GEMINI_API_KEY"
+
+# Your live per-model rate limits, which are per model and per project
+# https://aistudio.google.com/rate-limit
 ```
 
-If the intended OpenRouter model is gone on demo day, the fix is a one-line change in `.env`. The
-verdict logic does not depend on which model runs, because the citation check happens in code after
-the model returns.
+If a model is unavailable on demo day, the fix is a one-line change in `.env`. The verdict logic does
+not depend on which model runs, because the citation check happens in code after the model returns.
+
+**What the single provider costs us, stated plainly.** The three-provider router existed to survive
+free-tier 429s. Collapsing to one provider removes cross-provider failover, so exhaustion now stops
+the run. Two mitigations remain: rate limits are issued **per model**, so the fallback model keeps
+working after the primary's daily request cap is spent; and when both are spent the app halts with an
+explicit banner and offers manual fact entry, so the review workflow can still be demonstrated. A
+project-level stop kills both models at once, which is the residual risk this choice accepts.
 
 Nothing else performs inference. The verdict, the score, the gates, and the citation check
 are deterministic Python and involve no model at all.
@@ -63,8 +65,7 @@ No tracking, no analytics, no third-party data broker.
 - `httpx`, `beautifulsoup4`, `certifi` — fallback fetching
 - `python-dotenv` — local key loading from `.env`
 - `pytest` — offline tests with a fake provider
-- `google-genai` — Gemini client
-- OpenAI-compatible HTTP calls for OpenRouter and Groq (no SDK dependency)
+- `google-genai` — the Gemini client, and the only inference SDK in the project
 - Mermaid (diagram rendering in docs) and Excalidraw (submission diagram)
 
 No pre-existing project template, starter kit, or boilerplate repository was used as the
@@ -74,14 +75,17 @@ codebase. Everything in `app/` was written for this challenge.
 
 AI tools helped build the project. They are **not** part of the agent's runtime.
 
-| Tool | Role in building | Plan |
+| Tool | Role in building | Plan and how it was paid for |
 |---|---|---|
-| Qoder (agentic coding assistant) | Architecture options and selection, this design specification, all submission documents in `docs/`, the build brief in `prompts/`, repository setup | Existing team access. Not an agent runtime dependency |
-| OpenCode (agentic coding assistant, run from VS Code against the project folder) | Implements `app/`, `templates/` and `tests/` by executing `prompts/APPLET_BUILDER_PROMPT.md` milestone by milestone | Free open-weight model endpoint; **record the exact model id used before submission** |
+| Qoder (agentic coding assistant) | Architecture options and selection, this design specification, all submission documents in `docs/`, the build brief and milestone prompts in `prompts/`, repository setup | Included team quota plus **reward-claimed add-on credits, nothing purchased**. Not an agent runtime dependency; no Qoder model is ever called by the app |
+| Google AI Studio chat, `gemini-4-hydrogen` | Writes `app/`, `templates/` and `tests/` by executing the M1-M6 prompts in conversation | Free tier of the same AI Studio account, chat product only. AI Studio usage is free of charge unless a paid API key is linked to the project |
 | No image, video or code-generation service beyond the two above | — | — |
 
+If any other assistant touches this project before submission, add a row here. An incomplete
+disclosure is the disqualifying risk, not a long one.
+
 None of these run inside FitGate. Removing all of them changes nothing about what the agent does
-at runtime: the same three providers, the same prompts, the same deterministic checks. The
+at runtime: the same provider, the same prompts, the same deterministic checks. The
 architecture, the anchoring rule and the gate design were decided by the team, and the assistants
 wrote and reviewed them.
 
@@ -97,7 +101,7 @@ Per single opportunity screened, happy path (two model calls):
 
 **~10,500 tokens per opportunity.**
 
-Worst case, with one JSON repair retry and one provider failover: ~20,000 tokens across
+Worst case, with one JSON repair retry and one model fallback: ~20,000 tokens across
 4 model calls.
 
 Non-model calls per run: 1 Jina Reader request, 0 or 1 direct fetch.
@@ -124,7 +128,7 @@ below is the published figure and the estimate is only the prior.
 | Total tokens per run | **~10,500** | |
 | Non-model HTTP requests per run | 1 Jina Reader, 0-1 direct fetch | |
 | Wall-clock per run, including model latency | ~40-90 s, higher than a non-reasoning model would be | |
-| Providers actually exhausted during demo recording | 0 expected | |
+| Model fallback used during demo recording | 0 expected; any fallback run is labelled, not hidden | |
 
 Generate the measured column after the demo runs are recorded, and paste the output verbatim:
 
@@ -148,11 +152,14 @@ claims a measurement that was not logged.
 
 ## 6. Frugality and quota headroom
 
-| Provider | Binding free-tier limit | Runs per day implied |
+| Provider and model | Binding free-tier limit | Runs per day implied |
 |---|---|---|
-| OpenRouter free models | Requests/day cap applies to `:free` models without purchased credits | ~25 runs/day at 2 calls per run |
-| Groq | Requests/minute and tokens/minute per model | comfortably above demo needs |
-| Gemini free tier | Requests/day per model | comfortably above demo needs |
+| Gemini free tier, `gemini-4-hydrogen` | Requests/day and tokens/day issued **per model**; read yours at aistudio.google.com/rate-limit | the binding number for a screening session |
+| Gemini free tier, `gemini-3.5-flash-lite` | Separate per-model requests/day, so it absorbs traffic after Hydrogen's cap is spent | extends a session, does not extend a project-level stop |
+
+Two calls per opportunity means the daily request cap divides directly into run count. Check the
+rate-limit page **before scheduling a measurement session**, because it decides whether the
+Time-Saved Report can carry measured numbers or only estimates.
 
 Free-tier limits are published by each provider and move without notice, so this table records the
 binding constraint type rather than a number that will drift. The design consequences below do not
@@ -162,7 +169,7 @@ depend on the exact figures:
   cost and latency without adding a checkable guarantee.
 - The router tries providers in order and stops. There is no loop that would re-call a model
   repeatedly on a hard page.
-- Judge-facing cost is zero: they clone the repo, add their own free keys, run it locally.
+- Judge-facing cost is zero: they clone the repo, add their own free AI Studio key, run it locally.
 
 ### Proving the free-tier claim
 
@@ -179,11 +186,12 @@ billing account moves **every** project under it to a paid tier. Two consequence
 
 Evidence to capture and attach for the judges:
 
-| Provider | What proves it is free |
+| Evidence | What it shows |
 |---|---|
-| Google AI Studio | Screenshot of the API keys page showing the project's Plan = **Free**, and the Projects page showing "Set up billing" (i.e. no billing account linked) |
-| OpenRouter | Config contains only `:free` model ids; account page showing **$0 purchased credits** and no auto-reload |
-| Groq | Console API-keys page on the default no-cost key, with no Dev/Pro plan attached |
+| AI Studio API-keys page | The project's Plan reads **Free**, no paid key in use |
+| AI Studio Projects page | The action offered is "Set up billing", i.e. **no billing account is linked** |
+| AI Studio Billing page | No Prepay balance, no auto-reload configured, nothing to be charged |
+| AI Studio rate-limit page | The per-model free-tier limits actually in force on demo day |
 
 Model availability is also tier-dependent and was checked on 2026-11-30: `gemini-2.5-flash`,
 `gemini-2.5-pro`, `gemini-3.1-flash-lite`, `gemini-3.5-flash-lite`, `gemini-3.6-flash`,
@@ -199,7 +207,7 @@ contact details or personal documents — see `RESPONSIBLE_AI.md`.
 
 ## 7. Secrets handling
 
-- `.env` holds the three provider keys. `.env` is in `.gitignore`; `.env.example` ships with
+- `.env` holds the single AI Studio key. `.env` is in `.gitignore`; `.env.example` ships with
   empty values and comments only.
 - No key, token or credential appears in the repository, the demo video, the architecture
   diagram, the shortlist files, or the run traces.

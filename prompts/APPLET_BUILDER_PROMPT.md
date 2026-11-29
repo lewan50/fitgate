@@ -33,9 +33,11 @@ computed, then scores deterministically. It never acts outside the machine.
 5. Verdict = deterministic Python. Six hard gates, four weighted dimensions. The LLM never scores.
 6. Narration is a second LLM call over the **confirmed facts table only**. It never receives page
    text.
-7. Providers: OpenRouter (`:free` models) primary, Groq free tier failover, Google AI Studio
-   free tier for narration and final failover. **No paid API, no paid credits, no premium plan.**
-   Model ids come from `.env`, never hardcoded.
+7. Providers: **Google AI Studio free tier only.** `gemini-4-hydrogen` primary,
+   `gemini-3.5-flash-lite` as the second model for the same provider, because rate limits are
+   issued per model. **No paid API, no paid credits, no premium plan, no billing account linked.**
+   No OpenRouter, no Groq, no Hugging Face. Model ids come from `.env`, never hardcoded, and the
+   provider list stays in config so a second free provider could be added without touching code.
 8. Profile is hand-written YAML with coarse criteria. No CV parsing, no personal documents.
 9. Storage: local JSONL. No database server. No agent framework, no vector store, no queue.
 10. Tech: Python 3.11, FastAPI, Jinja2, pydantic v2, httpx, pytest. One process.
@@ -254,10 +256,12 @@ python -c "from app.fetch import fetch_page; m,v=fetch_page('https://www.hetic.f
 must print the via-path and a length, and must not raise.
 
 ### M4 — Provider router and extraction
-`app/llm.py`: `complete(messages, schema, purpose) -> (dict, usage, provider, model)`. OpenAI-compatible
-HTTP for OpenRouter and Groq, `google-genai` for Gemini. Order from `config.py`. On 429 or quota
-error, move to the next and set `failover: true`. On total exhaustion raise
-`AllProvidersExhausted`; the caller shows a banner, never a silent fallback. One JSON-repair retry
+`app/llm.py`: `complete(messages, json_schema, purpose) -> (dict, usage, provider, model)`.
+Single provider, reached with the `google-genai` client. Model order comes from `config.py`:
+`GEMINI_MODEL` first, then `GEMINI_FALLBACK_MODEL`. On a 429 or a per-model quota error, retry once
+on the fallback model and set `failover: true`. On total exhaustion raise `AllProvidersExhausted`;
+the caller shows a banner, never a silent fallback. Keep the router generic over a provider list so a
+second free provider could be added by editing `.env` alone. One JSON-repair retry
 with the parse error appended, then fail loudly.
 Gemini runs as `gemini-4-hydrogen`, a reasoning model whose thinking tokens are counted as output.
 Pass an explicit thinking budget from config: `GEMINI_EXTRACTION_THINKING_BUDGET` (default 0) for

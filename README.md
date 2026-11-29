@@ -37,7 +37,7 @@ state machine makes skipping that step illegal, and `tests/test_state.py` contai
 | Automate one founder task | Opportunity eligibility screening, one URL per run |
 | Human checkpoint before any decision | `AWAITING_HUMAN` state precedes the rules engine |
 | Show reasoning and sources | Quote anchoring enforced in code, reasons name their field |
-| Equal Access AI Policy | OpenRouter `:free`, Groq free tier, Google AI Studio free tier; no paid plan |
+| Equal Access AI Policy | Google AI Studio free tier only, no billing account linked; no paid plan, no credits |
 
 ## Documentation
 
@@ -66,7 +66,7 @@ git clone https://github.com/lewan50/fitgate.git
 cd fitgate
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
-cp .env.example .env            # add your own free-tier keys; manual-entry mode needs none
+cp .env.example .env            # add your own free AI Studio key; manual-entry mode needs none
 cp profile.example.yaml profile.yaml
 pytest                          # offline: no keys, no network
 uvicorn app.web:app --reload

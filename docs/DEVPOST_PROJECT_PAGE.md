@@ -66,22 +66,26 @@ two model calls, three deterministic checks, one human decision. Embed the expor
 
 ## Equal Access AI compliance
 
-All runtime inference uses free-to-access models, with no paid credits, paid API plans or
-premium subscriptions at any point:
+All runtime inference uses one free-to-access provider on its unbilled free tier, with no paid
+credits, paid API plans or premium subscriptions at any point:
 
-| Provider | Plan | Role |
-|---|---|---|
-| OpenRouter | `:free` models | Primary extraction |
-| Groq | Free tier | Extraction failover |
-| Google AI Studio | Free tier | Rationale generation, failover |
+| Provider | Plan | Model | Role |
+|---|---|---|---|
+| Google AI Studio | Free tier, Standard inference, no billing account linked | `gemini-4-hydrogen`, fallback `gemini-3.5-flash-lite` | Extraction, then rationale generation |
 
-**~10,500 tokens and 2 model calls per opportunity screened.** The rules engine, the citation
-check and the scoring are Python with no inference at all. Jina Reader's free endpoint renders
-pages; Hugging Face Inference is deliberately not used, because an unauthenticated free endpoint
-does not guarantee a specific model and the run would stop being reproducible.
+**~10,500 tokens and 2 model calls per opportunity screened.** The rules engine, the citation check
+and the scoring are Python with no inference at all. Jina Reader's free endpoint renders pages.
+Rate limits are issued per model, so the fallback absorbs traffic after the primary's daily cap is
+spent; that is the resilience kept when cross-provider failover is dropped.
 
-AI tools helped write this project, including OpenCode for implementation and Qoder for the design
-spec and submission documents. None of them run inside the agent. Full breakdown in
+OpenRouter, Groq and Hugging Face are **not used**. The first two were part of an earlier
+three-provider design and were removed so a judge reproduces the whole thing with one free key and
+one quota to watch. Hugging Face was never adopted, because an unauthenticated free endpoint does not
+guarantee a specific model and the run would stop being reproducible.
+
+AI tools helped write this project, including Google AI Studio chat for implementation and Qoder for
+the design spec and submission documents. Qoder's quota came from included access plus reward-claimed
+credits, nothing purchased. None of them run inside the agent. Full breakdown in
 `docs/AI_DISCLOSURE.md`.
 
 No API keys or credentials are committed anywhere: keys live in a gitignored `.env`, and the
@@ -103,7 +107,7 @@ git clone https://github.com/lewan50/fitgate.git
 cd fitgate
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e .
-cp .env.example .env        # add your own free-tier keys, or use the manual-entry mode
+cp .env.example .env        # add your own free AI Studio key, or use the manual-entry mode
 cp profile.example.yaml profile.yaml
 pytest                      # offline, no keys and no network needed
 uvicorn app.web:app --reload

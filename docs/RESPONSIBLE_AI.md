@@ -30,10 +30,11 @@ to the extraction model, and those are coarse bands (age band, not birth date; c
 not address). The narration call deliberately receives only the confirmed facts table, which
 reduces what is transmitted.
 
-Users are told in the README which provider receives which payload, so the choice of provider
-is informed rather than assumed. Anyone uncomfortable sending criteria to a hosted API can run
-the app with an OpenRouter or Groq key of their own, or point the config at a local Ollama
-model, since the router uses an OpenAI-compatible interface.
+Users are told in the README exactly what leaves their machine, and with one provider there is no
+route around it to disclose. Running this against a local open-weight model through Ollama is the
+right answer for anyone who wants their criteria to stay offline, and the config keeps a provider
+list so that would be an addition rather than a rewrite — but it is **not** implemented in this
+build, so it is stated here as a limitation and not offered as an option.
 
 **A consequence of the free-only policy that we are stating rather than omitting.** The Gemini
 API's free tier documents that submitted content *is* used to improve Google products, and the
@@ -42,8 +43,8 @@ challenge prohibits at runtime. So the compliant configuration is the one where 
 learn from the traffic. That asymmetry is the reason the input surface is deliberately thin: a
 public listing URL plus coarse, synthetic profile bands, with no names, contact details, CVs or
 institutional identifiers anywhere in a request. It is also why a founder who wants contractual
-assurance about their own data should run this against a local open-weight model instead, which the
-OpenAI-compatible router makes a config change rather than a rewrite.
+assurance about their own data should run this against a local open-weight model instead — a provider
+addition the config shape anticipates, and one this build does not ship.
 
 ## 3. GDPR posture
 
@@ -68,7 +69,8 @@ processing third-party personal data without a legal basis.
 | Non-English listings are weaker | The tag taxonomy and the prompt are English-first | Recognised as bias, see below. French pages are tested as a fixture |
 | Twelve fixed fields | An open schema invites invention | A fixed list keeps anchoring and tests honest; `other_hard_requirements` catches the rest |
 | Fit is relative to one profile | Screening a listing for a different founder means a different verdict | The profile is versioned per record, so a verdict can be re-derived later |
-| Free-tier quotas are finite and shifting | Platform policy, not our design | Provider failover, quota exhaustion surfaced in the UI, per-run cost documented |
+| Free-tier quotas are finite and shifting | Platform policy, not our design | Per-model fallback, quota exhaustion surfaced in the UI with a manual entry path, per-run cost documented |
+| One provider, so one way to stop | Deliberate simplification for judge reproducibility | The original three-provider router would have survived a project-level quota stop; this one does not, and that loss is accepted rather than hidden |
 | A score of 61 invites false precision | Any weighted rubric produces a number that looks exact | Bands and reasons are shown alongside the number, and each reason names its field |
 
 ## 5. Bias
@@ -88,10 +90,13 @@ its quietest damage.
    states that the default profile is not a neutral one.
 3. **Prize money as a value signal.** `wants_prize_money` is in the default profile, which
    ranks unpaid but high-mentoring programmes below small-paid ones. Users can turn it off.
-4. **Model-level extraction bias.** The three candidate models are English-heavy and similar
-   in lineage, so a shared misreading is unlikely to be caught by failover. The countermeasure
-   is human confirmation of evidence, not model diversity, and it would be misleading to claim
-   otherwise.
+4. **Single-model extraction bias, sharpened by the one-provider decision.** Every run now reads the
+   page through the same model family, so there is no second provider whose disagreement would hint at
+   a misreading. A shared bias is invisible rather than merely unlikely to be caught. The countermeasure
+   is structural, not model diversity: a claim has to survive exact-substring anchoring against the
+   source text and then a human who reads the quote. Model diversity would have been a weaker check
+   anyway, since these families are all English-heavy, and it would be misleading to claim its absence
+   is neutral.
 5. **Tag taxonomy.** The synonym map is a small hand-written list. Any domain not in it scores
    zero on domain fit, which reads as "not your field" when it means "not our vocabulary."
 
