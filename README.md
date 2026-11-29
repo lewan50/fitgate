@@ -52,7 +52,8 @@ state machine makes skipping that step illegal, and `tests/test_state.py` contai
 | [`docs/DEMO_VIDEO_SCRIPT.md`](docs/DEMO_VIDEO_SCRIPT.md) | Timed shot list for the 3-minute demo |
 | [`docs/DEVPOST_PROJECT_PAGE.md`](docs/DEVPOST_PROJECT_PAGE.md) | Submission page copy |
 | [`docs/BASELINE_MEASUREMENT_LOG.csv`](docs/BASELINE_MEASUREMENT_LOG.csv) | Raw before/after timing log |
-| [`prompts/APPLET_BUILDER_PROMPT.md`](prompts/APPLET_BUILDER_PROMPT.md) | Executable build brief for a coding agent |
+| [`prompts/APPLET_BUILDER_PROMPT.md`](prompts/APPLET_BUILDER_PROMPT.md) | Executable build brief for a coding agent with repo access |
+| [`prompts/GEMINI_BUILD_PROMPTS.md`](prompts/GEMINI_BUILD_PROMPTS.md) | The same plan as M0-M6 paste blocks for a Google AI Studio chat |
 
 ## Planned stack
 

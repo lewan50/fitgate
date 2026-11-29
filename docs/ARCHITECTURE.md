@@ -106,6 +106,7 @@ fitgate/
   .env.example    empty values, comments only
   profile.yaml    from profile.example.yaml
   docs/           design spec, disclosure, diagrams, submission copy
+  prompts/        build brief for a repo agent, and the M0-M6 chat prompts for AI Studio
 ```
 
 Stack: Python 3.11, FastAPI, Jinja2, pydantic, httpx, beautifulsoup4, pytest. One process,

@@ -1,9 +1,15 @@
 # Build brief — FitGate (hand this file to your coding agent)
 
-Paste this whole file as the opening prompt to a coding agent (OpenCode, Qoder, or similar)
-working in the repo root. It is written to be runnable unattended: it contains every frozen
-decision, the schemas, and the acceptance check for each milestone. If the agent cannot satisfy
-an acceptance check, it must stop and report rather than invent a substitute.
+Paste this whole file as the opening prompt to a coding agent that has the repository on disk
+(Qoder, OpenCode, or any agent with file and shell access). It is written to be runnable unattended:
+it contains every frozen decision, the schemas, and the acceptance check for each milestone. If the
+agent cannot satisfy an acceptance check, it must stop and report rather than invent a substitute.
+
+**Building conversationally instead.** `prompts/GEMINI_BUILD_PROMPTS.md` is the same plan reshaped as
+M0-M6 paste blocks for a Google AI Studio chat, which has no filesystem and returns files as text.
+This brief stays authoritative: when the two disagree, correct the chat file, not the design. Both
+must keep the same schemas, the same exact-substring anchoring rule, and the same single-provider
+config, or the two build routes produce different apps.
 
 ---
 
@@ -116,7 +122,7 @@ preferences: {accepts_online_only, travel_budget_eur, wants_prize_money, lead_ti
 ### Run record (`data/runs.jsonl`, one JSON object per line)
 
 ```python
-{run_id, url, fetched_via, raw_sha1, n_chunks, provider_used, model_id,
+{run_id, url, fetched_via, raw_sha1, n_chunks, provider_used, model_id, thinking_budget,
  input_tokens, output_tokens, latency_ms, failover: bool,
  status_counts: {verified, unverified, not_found}, state, human_decisions,
  verdict: {decision, score, hard_gates_failed, hard_gates_warned, reasons},
