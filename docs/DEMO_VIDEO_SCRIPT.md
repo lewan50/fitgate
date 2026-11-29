@@ -50,6 +50,9 @@ survives even a total video failure.
 
 - No music under the voice. If anything, only under the 15-second title.
 - Cut the fetch wait down to under 3 seconds. Do not perform a 20-second pause to look real.
+  Expect a genuine 20-60 second wait at 0:45-1:05: `gemini-4-hydrogen` is a reasoning model, so
+  plan to time-lapse or jump-cut that stretch rather than sit through it, and keep the provider and
+  model name visible while you do.
 - Caption the video; judges watch it on a phone with sound off, and it costs nothing.
 - End card: repo URL, one line listing the three providers and the words `no paid API plans`.
 - Keep the total under 3:00 including the end card. Devpost is literal about caps.

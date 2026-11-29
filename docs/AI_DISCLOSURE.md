@@ -123,7 +123,7 @@ below is the published figure and the estimate is only the prior.
 | Output tokens per run | ~1,600 | |
 | Total tokens per run | **~10,500** | |
 | Non-model HTTP requests per run | 1 Jina Reader, 0-1 direct fetch | |
-| Wall-clock per run, including model latency | ~25-45 s | |
+| Wall-clock per run, including model latency | ~40-90 s, higher than a non-reasoning model would be | |
 | Providers actually exhausted during demo recording | 0 expected | |
 
 Generate the measured column after the demo runs are recorded, and paste the output verbatim:
