@@ -102,6 +102,46 @@ uvicorn app.web:app --reload
 These commands describe the target layout from the design spec. Until `app/` exists they will
 fail at `pip install -e .`; `README.md` is updated as each milestone lands.
 
+## Configuration values
+
+`.env` holds thirteen variables. **Exactly one is a credential.** AI Studio's Build-mode environment
+form labels every field "Secret value" because that is how it injects variables, which reads as
+though the whole list were sensitive. It is not — the table is the authoritative classification, and
+`.env.example` carries the same split in its comments.
+
+| Variable | Value | Secret? | Purpose |
+|---|---|---|---|
+| `GEMINI_API_KEY` | *(yours)* | **yes** | Authenticates inference calls |
+| `GEMINI_MODEL` | `gemini-4-hydrogen` | no | Primary extraction and narration model |
+| `GEMINI_FALLBACK_MODEL` | `gemini-3.5-flash-lite` | no | Retried once on a 429 or per-model quota error |
+| `GEMINI_EXTRACTION_THINKING_BUDGET` | `0` | no | Stops a reasoning model spending thinking tokens on extraction |
+| `GEMINI_NARRATION_THINKING_BUDGET` | `default` | no | Keeps reasoning for the rationale, where it earns its latency |
+| `LLM_ORDER` | `gemini` | no | Provider list; single provider by design |
+| `LLM_TIMEOUT_SECONDS` | `60` | no | Per-call model timeout |
+| `LLM_JSON_REPAIR_RETRIES` | `1` | no | One retry when the model returns invalid JSON |
+| `JINA_READER_BASE` | `https://r.jina.ai` | no | Page-to-markdown endpoint |
+| `FETCH_TIMEOUT_SECONDS` | `30` | no | Page fetch timeout |
+| `CHUNK_TARGET_TOKENS` | `800` | no | Chunk size target fed to the extractor |
+| `PROFILE_PATH` | `profile.yaml` | no | Which founder profile to screen against |
+| `DATA_DIR` | `data` | no | Where `shortlist.jsonl` and `runs.jsonl` are written |
+
+Three handling rules that follow from that split:
+
+- **The key goes in a credentials store, never in a prompt.** In AI Studio Build mode, paste it into
+  the environment/settings field it flags as saved credentials. Putting it in the chat transcript
+  stores it as conversation text, which is the failure mode the challenge rules about published
+  secrets are aiming at.
+- **Twelve non-secret defaults are safe to commit.** That is what `.env.example` is for, and it is
+  deliberate: a judge should be able to see the exact configuration a run used without asking.
+- **A hosted app spends your quota.** With one provider and per-model limits, every screening a
+  visitor triggers burns your daily allowance. The repository and your own free key are the primary
+  test route for judges; a deployed instance is a convenience, not the deliverable that has to carry
+  reproducibility.
+
+`GEMINI_API_KEY` is the only value that must never appear in the repository, the demo video, the
+diagrams or the run traces. `.env` is gitignored; `data/runs.jsonl` records provider, model and
+token counts but never the key.
+
 ## Honest limitations
 
 Only works on listings that state their rules in text. Twelve fixed fields. Non-English pages

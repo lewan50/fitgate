@@ -214,6 +214,17 @@ contact details or personal documents — see `RESPONSIBLE_AI.md`.
 - Provider keys are sent only to that provider's own API endpoint, from the local backend.
   The browser never receives a key, and no key is placed in client-side JavaScript.
 - Before publishing, run a secret scan over the whole history and the recorded video frames.
+- The configuration surface is thirteen variables and **one of them is a credential**. The other
+  twelve — model ids, thinking budgets, timeouts, retry counts, the Jina base URL, chunk target,
+  profile path, data directory — are ordinary settings that are safe to publish as defaults, and the
+  full classification is a table in `README.md`. AI Studio's Build-mode form labels all of them
+  "Secret value" because that is how it injects environment variables; that label is a UI default,
+  not a statement about sensitivity.
+- When the app is run inside AI Studio Build mode rather than locally, the key is held in Google's
+  credential store instead of in a repo file. That is the intended place for it and is not a
+  published secret, but it does mean the hosted instance consumes **our** free-tier allowance on
+  every visitor's run, which is why the repository and a judge's own free key are the primary test
+  route rather than the deployed app.
 
 ## 8. Data governance summary
 
